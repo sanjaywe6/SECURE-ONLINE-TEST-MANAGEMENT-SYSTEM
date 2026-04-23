@@ -94,7 +94,7 @@ export default function StudentDashboard() {
     },
     {
       id: 2,
-      message: "Exam guidelines updated for GATE 2026",
+      message: "Exam guidelines updated for SECURE ONLINE TEST MANAGEMENT SYSTEM",
       time: "1 day ago",
       type: "info",
     },
@@ -112,7 +112,7 @@ export default function StudentDashboard() {
               <h1 className="text-2xl font-semibold text-gray-900">
                 {activeTab === '#exams' ? 'My Exams' : activeTab === '#instructions' ? 'Instructions' : 'Dashboard'}
               </h1>
-              <p className="text-gray-600 mt-1">Welcome, {user?.name || "Student"} (Reg: {user?.reg || "GATE2026-"})</p>
+              <p className="text-gray-600 mt-1">Welcome, {user?.name || "Student"} (Reg: {user?.reg || "USER-"})</p>
             </div>
             <div className="flex items-center gap-4">
               <div className="text-right text-sm">

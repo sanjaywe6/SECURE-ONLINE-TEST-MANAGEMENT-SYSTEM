@@ -255,7 +255,7 @@ export default function ExamInterface() {
         <div className="flex items-center gap-4">
           <Shield className="w-7 h-7" />
           <div className="text-sm">
-            <h1 className="text-lg font-semibold tracking-wide">GATE 2026 - {examName}</h1>
+            <h1 className="text-lg font-semibold tracking-wide">SECURE ONLINE TEST MANAGEMENT SYSTEM - {examName}</h1>
             <p className="text-xs text-blue-100 mt-0.5">{student ? `${student.name} (${student.reg})` : 'Student'}</p>
           </div>
         </div>

@@ -39,7 +39,7 @@ export default function Instructions() {
           <div className="flex items-center gap-4">
             <Shield className="w-8 h-8" />
             <div>
-              <h1 className="text-xl font-semibold">GATE 2026 - {examName}</h1>
+              <h1 className="text-xl font-semibold">SECURE ONLINE TEST MANAGEMENT SYSTEM - {examName}</h1>
               <p className="text-sm opacity-90">Candidate: {student ? `${student.name} (${student.reg})` : "Loading..."}</p>
             </div>
           </div>

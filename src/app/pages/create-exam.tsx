@@ -166,7 +166,7 @@ export default function CreateExam() {
                     <Label htmlFor="title">Exam Title *</Label>
                     <Input
                       id="title"
-                      placeholder="e.g., GATE 2026 Computer Science"
+                      placeholder="e.g., SECURE ONLINE TEST MANAGEMENT SYSTEM - Computer Science"
                       value={examTitle}
                       onChange={(e) => setExamTitle(e.target.value)}
                     />

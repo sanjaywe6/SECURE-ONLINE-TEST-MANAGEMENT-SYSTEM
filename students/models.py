@@ -26,6 +26,9 @@ class StudentProfile(models.Model):
     student_id = models.CharField(max_length=50, null=True, blank=True, db_index=True, unique=True)
     course = models.CharField(max_length=255, null=True, blank=True)
     date_of_birth = models.DateField(null=True, blank=True, help_text="Used for exam entry verification")
+    phone = models.CharField(max_length=30, blank=True)
+    address = models.TextField(blank=True)
+    photo_url = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

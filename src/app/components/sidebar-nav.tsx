@@ -92,8 +92,8 @@ export function SidebarNav({ userType, onLogout }: SidebarNavProps) {
         <div className="flex items-center gap-3">
           <Shield className="w-8 h-8" />
           <div>
-            <h2 className="font-semibold text-lg">GATE 2026</h2>
-            <p className="text-xs opacity-80">Examination Portal</p>
+            <h2 className="font-semibold text-lg">SECURE ONLINE TEST MANAGEMENT SYSTEM</h2>
+            <p className="text-xs opacity-80">SECURE ONLINE TEST MANAGEMENT SYSTEM</p>
           </div>
         </div>
       </div>

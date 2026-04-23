@@ -57,8 +57,8 @@ export default function StudentLogin() {
           <div className="flex items-center gap-4">
             <Shield className="w-10 h-10" />
             <div>
-              <h1 className="text-2xl font-semibold">GATE 2026</h1>
-              <p className="text-sm opacity-90">Online Examination System</p>
+              <h1 className="text-2xl font-semibold">SECURE ONLINE TEST MANAGEMENT SYSTEM</h1>
+              <p className="text-sm opacity-90">Secure assessment platform</p>
             </div>
           </div>
           <div className="flex items-center gap-2 text-sm">
@@ -76,7 +76,7 @@ export default function StudentLogin() {
               <Lock className="w-8 h-8 text-[#0B3D91]" />
             </div>
             <h2 className="text-2xl font-semibold text-gray-900">Student Login</h2>
-            <p className="text-gray-600 mt-2">Enter your credentials to access the examination portal</p>
+            <p className="text-gray-600 mt-2">Enter your credentials to access the secure online test platform</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-5">

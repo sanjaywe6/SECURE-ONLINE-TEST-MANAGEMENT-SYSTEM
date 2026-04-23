@@ -72,7 +72,7 @@ export default function Results() {
           <div className="flex items-center gap-4">
             <Shield className="w-10 h-10" />
             <div>
-              <h1 className="text-2xl font-semibold">GATE 2026</h1>
+              <h1 className="text-2xl font-semibold">SECURE ONLINE TEST MANAGEMENT SYSTEM</h1>
               <p className="text-sm opacity-90">Examination Results</p>
             </div>
           </div>

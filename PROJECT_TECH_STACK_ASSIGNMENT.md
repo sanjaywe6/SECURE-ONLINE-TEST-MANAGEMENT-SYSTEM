@@ -1,27 +1,28 @@
-# Examination Portal - Technology and System Documentation
+# SECURE ONLINE TEST MANAGEMENT SYSTEM - Technology and System Documentation
 
 ## 1) Project Overview
 
-This software is an **Examination Portal** for managing online exams, students, teachers, results, and college-level administration workflows.
+This software is a **SECURE ONLINE TEST MANAGEMENT SYSTEM** for managing online exams, students, teachers, results, and college-level administration workflows.
 
-The repository currently contains a **hybrid architecture**:
+The repository now uses a **single-backend architecture**:
 
 - A **React + TypeScript frontend** (single page application)
-- A **Node.js + Express backend API** (TypeScript)
-- A **Django backend application** (Python) with ORM models, templates, and role-based login
+- A **Django backend application** (Python) that now serves as the only backend
+- A **Django JSON API layer** under `/api/*` used by the React frontend
+- A **Django ORM-based relational data model** for users, colleges, exams, attempts, and results
 
-Because both backend stacks exist in the same project, this looks like a transitional or parallel implementation.
+The older Node/Express backend has been removed, and the frontend now communicates only with Django.
 
 ---
 
 ## 2) Programming Languages Used
 
 1. **TypeScript**
-   - Frontend source and Node backend source
+   - Frontend source code
 2. **JavaScript**
-   - Runtime output target for browser and Node ecosystem
+   - Browser/runtime ecosystem support
 3. **Python**
-   - Django backend and business/domain models
+   - Django backend, domain models, API layer, admin support
 4. **HTML/CSS**
    - Django templates and frontend styling
 
@@ -35,25 +36,23 @@ Because both backend stacks exist in the same project, this looks like a transit
 - **React Router** for client-side routing
 - **Vite** as frontend bundler and dev server
 - **TypeScript** for type-safe frontend code
-- **Tailwind CSS** is present in styles (`@import 'tailwindcss'`)
+- **Tailwind CSS** for utility-based styling
 - UI ecosystem includes shadcn/radix-style component usage in code
 
-## 3.2 Node Backend Stack
+## 3.2 Backend Stack
 
-- **Node.js + Express** for REST API
-- **CORS** middleware for cross-origin access
-- **dotenv** for environment variable management
-- **bcrypt** for password hashing
-- **jsonwebtoken (JWT)** for token-based authentication
-- **pg** PostgreSQL database driver
-
-## 3.3 Django Backend Stack
-
-- **Django** for server-side architecture
+- **Django** for backend architecture
 - **Django ORM** for relational data modeling
-- **django.contrib.auth** with a custom user model
+- **Django admin/auth** with a custom user model
+- **Custom Django API views** for frontend-facing `/api/*` endpoints
 - **Gunicorn** listed for production WSGI serving
-- `djangorestframework` and `django-cors-headers` are listed in requirements, though current base settings do not clearly enable them in `INSTALLED_APPS`
+
+## 3.3 Supporting Backend Libraries
+
+- `python-dotenv` for environment variable loading
+- `djangorestframework` listed in requirements, though the current API layer is implemented using Django views/JsonResponse
+- `django-cors-headers` listed in requirements for possible cross-origin deployments
+- `pillow` for image-related support
 
 ---
 
@@ -65,19 +64,11 @@ Because both backend stacks exist in the same project, this looks like a transit
 - `react-router-dom`
 - `@mui/material`, `@mui/icons-material`, `@mui/x-date-pickers`
 - `@emotion/react`, `@emotion/styled`
+- `tailwindcss`
+- `@tailwindcss/vite`
 - Dev tools: `vite`, `typescript`, `eslint`, `@typescript-eslint/*`, `@vitejs/plugin-react`
 
-## 4.2 Backend `backend/package.json`
-
-- `express`
-- `cors`
-- `bcrypt`
-- `jsonwebtoken`
-- `dotenv`
-- `pg`
-- Dev tools: `typescript`, `ts-node-dev`, `@types/*`
-
-## 4.3 Python `requirements.txt`
+## 4.2 Python `requirements.txt`
 
 - `Django==6.0.4`
 - `djangorestframework==3.17.1`
@@ -98,86 +89,76 @@ Because both backend stacks exist in the same project, this looks like a transit
 - `npm run lint` -> runs ESLint checks
 - `npm run preview` -> serves production build preview
 
-## 5.2 Node Backend Scripts
+## 5.2 Django Runtime
 
-- `npm run dev` -> `ts-node-dev` hot reload server
-- `npm run build` -> TypeScript compilation
-- `npm start` -> run compiled server from `dist/server.js`
-
-## 5.3 Django Runtime
-
-- Uses standard Django `manage.py` command workflow (runserver, migrations, admin)
+- Uses standard Django `manage.py` command workflow
+- Common commands:
+  - `python manage.py runserver`
+  - `python manage.py makemigrations`
+  - `python manage.py migrate`
+  - `python manage.py createsuperuser`
 
 ---
 
 ## 6) Database Technologies and Data Storage Design
 
-## 6.1 Node/Express Database Layer
-
-- Database technology: **PostgreSQL**
-- Driver: **pg**
-- Connection configured using environment variables:
-  - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-- Schema initialization is handled in code (`backend/src/db.ts`) via SQL:
-  - `users`
-  - `admins`
-  - `students`
-  - `exams`
-  - `results`
-- Design traits:
-  - UUID primary keys for users/admins/students
-  - Foreign keys and uniqueness constraints
-  - CHECK constraints for role/status values
-
-## 6.2 Django Database Layer
+## 6.1 Current Database Layer
 
 - Current configured DB in settings: **SQLite**
 - Engine: `django.db.backends.sqlite3`
 - File: `db.sqlite3`
 - ORM-driven schema with migrations in each app
 
-## 6.3 Data Model Design (Django Domain Model)
+## 6.2 Data Model Design
 
 High-level entity relationships observed:
 
 1. **User and Roles**
    - `accounts.CustomUser` uses email as username
    - Role-based access: `COLLEGE_ADMIN`, `TEACHER`, `STUDENT`
-2. **Exam Domain**
+2. **College Domain**
+   - `colleges.College`
+   - `colleges.CollegeAdmin`
+   - `colleges.StudentBatch`
+3. **Profile Domain**
+   - `teachers.TeacherProfile`
+   - `students.StudentProfile`
+4. **Exam Domain**
    - `exams.Exam` linked to teacher and optionally college
    - `exams.Question` linked to exam, options stored in JSON field
-3. **Result Domain**
+5. **Result Domain**
    - `results.StudentAttempt` stores one exam attempt per student
    - `results.StudentAnswer` stores answer per question per attempt
-4. **Integrity Rules**
+6. **Integrity Rules**
    - Unique constraints (example: one attempt per student per exam)
    - Indexes for frequently queried fields
    - Marking constraints (negative marking kept non-positive)
 
-## 6.4 Architectural Database Observation
+## 6.3 Database Observation
 
-The repository currently reflects **dual database strategy**:
+- The active application database path is now unified under Django
+- The system no longer depends on a separate backend database layer
+- All persisted domain data is managed through Django models and migrations
 
-- Express side expects PostgreSQL
-- Django side currently runs SQLite by default
-
-This should be treated as a key point in your assignment analysis (possible migration stage).
+Note:
+- `psycopg2-binary` is still listed in requirements, so PostgreSQL remains a possible future deployment option, but the current default runtime is SQLite
 
 ---
 
 ## 7) Authentication and Authorization
 
-## 7.1 React + Express Path
+## 7.1 Current Application Path
 
-- Login API returns **JWT token**
-- Token and user data are stored in `localStorage` on frontend pages
-- Suitable for stateless API auth pattern
+- React login pages call Django API endpoints under `/api/*`
+- User data is still stored in `localStorage` on the frontend for SPA flow continuity
+- Django validates credentials against `accounts.CustomUser`
+- Django role logic determines whether the user is treated as student or admin/teacher in the SPA
 
-## 7.2 Django Path
+## 7.2 Django Server-Side Access
 
-- Uses Django authentication/session mechanism
-- Role checks are implemented in backend views
-- Session values are used during exam attempt flows
+- Django admin uses built-in staff/superuser permissions
+- Django templates and legacy views use normal Django authentication/session flow
+- Role checks are implemented in Django views and model-linked profile relationships
 
 ---
 
@@ -192,8 +173,16 @@ This should be treated as a key point in your assignment analysis (possible migr
 
 ## 8.2 Backend Routing
 
-- Express API routes mounted under `/api/*`
-- Django URL configuration in project and app `urls.py` files
+- Django API routes mounted under `/api/*`
+- Django app URL configuration in:
+  - `config/urls.py`
+  - app-level `urls.py` files
+
+## 8.3 Frontend-to-Backend Development Flow
+
+- Vite frontend runs on port `3000`
+- Django backend runs on port `8000`
+- Vite proxies `/api/*` requests to Django during local development
 
 ---
 
@@ -205,14 +194,12 @@ Main configuration files:
   - `vite.config.ts`
   - `tsconfig.json`
   - `tsconfig.node.json`
-- Node backend:
-  - `backend/tsconfig.json`
 - Django:
   - `config/settings/base.py`
   - `config/settings/development.py`
   - `config/settings/production.py`
 
-Environment variables are used in both Node and Django. No committed `.env` file was observed.
+Environment variables are loaded by Django using `python-dotenv` when available.
 
 ---
 
@@ -223,8 +210,6 @@ Deployment-related indicators:
 - Django:
   - `wsgi.py`, `asgi.py`
   - `gunicorn` dependency listed
-- Node:
-  - production `start` script from compiled `dist`
 - Frontend:
   - Vite production build flow
 
@@ -239,7 +224,8 @@ Missing common enterprise deployment files in current snapshot:
 ## 11) Testing and Quality Assurance Status
 
 - ESLint is configured as npm script for frontend linting
-- Automated test coverage appears limited in current repository
+- Django framework checks pass via `python manage.py check`
+- Automated test coverage still appears limited
 - Some Django test files exist but appear minimal/placeholder
 
 For a college assignment, you can mention this as an improvement area:
@@ -250,14 +236,14 @@ For a college assignment, you can mention this as an improvement area:
 
 ---
 
-## 12) Important Technical Findings (For Assignment Discussion)
+## 12) Important Technical Findings (Updated)
 
-1. **Hybrid/parallel architecture** exists (React + Express + Django).
-2. **Database approach differs** between stacks (PostgreSQL vs SQLite default).
-3. **Authentication is implemented in two styles** (JWT and session-based).
+1. **The backend has been consolidated into Django only.**
+2. **The React frontend now depends on Django API endpoints under `/api/*`.**
+3. **The project uses a unified ORM/data-model path instead of split backend ownership.**
 4. **Good relational design practices** are present (constraints, indexes, unique rules).
 5. **Modern frontend tooling** (Vite + TypeScript + React Router) is used.
-6. **Production hardening and testing** can be expanded for enterprise-grade readiness.
+6. **Production hardening and testing** can still be expanded for enterprise-grade readiness.
 
 ---
 
@@ -276,4 +262,4 @@ You can structure your college report as:
 9. Challenges and future enhancements
 10. Conclusion
 
-This repository provides enough content to document all the above sections with practical examples.
+This repository now reflects a cleaner architecture for documentation because the application uses a single Django backend with a React frontend.
