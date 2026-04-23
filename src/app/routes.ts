@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter } from "react-router-dom";
 import StudentLogin from "./pages/student-login";
 import AdminLogin from "./pages/admin-login";
 import StudentDashboard from "./pages/student-dashboard";

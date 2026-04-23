@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { SidebarNav } from "../components/sidebar-nav";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
@@ -26,9 +26,9 @@ export default function AdminDashboard() {
     const fetchData = async () => {
       try {
         const [statsRes, examsRes, studentsRes] = await Promise.all([
-          fetch("http://localhost:5000/api/stats"),
-          fetch("http://localhost:5000/api/exams"),
-          fetch("http://localhost:5000/api/students")
+          fetch("/api/stats"),
+          fetch("/api/exams"),
+          fetch("/api/students")
         ]);
         if(statsRes.ok) setStatsData(await statsRes.json());
         if(examsRes.ok) setRecentExams(await examsRes.json());

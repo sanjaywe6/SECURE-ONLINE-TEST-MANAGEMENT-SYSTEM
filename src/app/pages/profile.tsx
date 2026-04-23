@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router";
+import { useNavigate, useLocation } from "react-router-dom";
 import { SidebarNav } from "../components/sidebar-nav";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -54,7 +54,7 @@ export default function Profile() {
       setUserContext(user);
 
       // Fetch latest profile
-      fetch(`http://localhost:5000/api/users/${user.id}/profile`)
+      fetch(`/api/users/${user.id}/profile`)
         .then(res => res.json())
         .then(data => {
             if (!data.error && user.role === 'student') {
@@ -71,7 +71,7 @@ export default function Profile() {
         });
 
       // Fetch exams
-      fetch(`http://localhost:5000/api/results/student/${user.id}`)
+      fetch(`/api/results/student/${user.id}`)
         .then(res => res.json())
         .then(data => {
             if (Array.isArray(data)) setExamHistory(data);
@@ -90,7 +90,7 @@ export default function Profile() {
         
         // Save immediately
         if (userContext) {
-           fetch(`http://localhost:5000/api/users/${userContext.id}/profile`, {
+           fetch(`/api/users/${userContext.id}/profile`, {
              method: 'PUT',
              headers: { 'Content-Type': 'application/json' },
              body: JSON.stringify({ phone: profileData.phone, address: profileData.address, photo_url: base64String })
@@ -104,7 +104,7 @@ export default function Profile() {
   const handleSaveProfile = async () => {
     if (!userContext) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/users/${userContext.id}/profile`, {
+      const res = await fetch(`/api/users/${userContext.id}/profile`, {
          method: 'PUT',
          headers: { 'Content-Type': 'application/json' },
          body: JSON.stringify({ phone: profileData.phone, address: profileData.address, photo_url: profileData.photo })
@@ -129,7 +129,7 @@ export default function Profile() {
     if (!newPass) return;
     
     try {
-      const res = await fetch(`http://localhost:5000/api/users/${userContext.id}/password`, {
+      const res = await fetch(`/api/users/${userContext.id}/password`, {
          method: 'PUT',
          headers: { 'Content-Type': 'application/json' },
          body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass })
@@ -147,7 +147,7 @@ export default function Profile() {
     if (!userContext) return;
     if (window.confirm("Are you sure you want to deactivate your account? This action cannot be undone and you will lose access to all exams!")) {
        try {
-         const res = await fetch(`http://localhost:5000/api/users/${userContext.id}`, { method: 'DELETE' });
+         const res = await fetch(`/api/users/${userContext.id}`, { method: 'DELETE' });
          if (res.ok) {
             alert("Account deactivated. Logging out.");
             localStorage.removeItem("token");

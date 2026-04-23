@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { Shield, AlertTriangle, Clock, FileText, Info } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
@@ -16,7 +16,7 @@ export default function Instructions() {
     const user = localStorage.getItem("user");
     if (user) setStudent(JSON.parse(user));
 
-    fetch("http://localhost:5000/api/exams")
+    fetch("/api/exams")
       .then(res => res.json())
       .then(data => {
          const found = data.find((e: any) => e.id.toString() === examId);

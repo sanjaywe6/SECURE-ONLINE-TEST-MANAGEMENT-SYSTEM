@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { BarChart3, TrendingUp, Users, Award, FileText, Calendar } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -15,7 +15,7 @@ export default function AdminAnalytics() {
   const [analytics, setAnalytics] = useState<any>(null);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/analytics")
+    fetch("/api/analytics")
       .then((res) => res.json())
       .then((data) => setAnalytics(data))
       .catch((err) => console.error(err));

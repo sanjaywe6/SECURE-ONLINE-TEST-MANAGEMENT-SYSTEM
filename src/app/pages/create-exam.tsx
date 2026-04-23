@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { SidebarNav } from "../components/sidebar-nav";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -105,7 +105,7 @@ export default function CreateExam() {
         return;
       }
       
-      const res = await fetch("http://localhost:5000/api/exams", {
+      const res = await fetch("/api/exams", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

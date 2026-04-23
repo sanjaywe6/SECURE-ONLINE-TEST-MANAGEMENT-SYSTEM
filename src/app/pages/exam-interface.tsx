@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { ExamTimer } from "../components/exam-timer";
 import {
   QuestionNavigator,
@@ -48,7 +48,7 @@ export default function ExamInterface() {
       setStudent(JSON.parse(user));
     }
 
-    fetch("http://localhost:5000/api/exams")
+    fetch("/api/exams")
       .then(res => res.json())
       .then(data => {
          const found = data.find((e: any) => e.id.toString() === examId);
@@ -230,7 +230,7 @@ export default function ExamInterface() {
       
       const student_id = student?.id;
       if (student_id) {
-        await fetch("http://localhost:5000/api/results", {
+        await fetch("/api/results", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

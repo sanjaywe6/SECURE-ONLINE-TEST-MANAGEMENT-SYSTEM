@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { Shield, Lock, Mail, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -19,7 +19,7 @@ export default function AdminLogin() {
 
   const loadCaptcha = async () => {
     try {
-      const res = await fetch("http://localhost:5000/api/captcha");
+      const res = await fetch("/api/captcha");
       const data = await res.json();
       setCaptchaId(data.id);
       setGeneratedCaptcha(data.text);
@@ -36,7 +36,7 @@ export default function AdminLogin() {
       setShow2FA(true);
     } else {
       try {
-        const res = await fetch("http://localhost:5000/api/auth/login", {
+        const res = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password, role: "admin", captchaId, captcha: captchaText })

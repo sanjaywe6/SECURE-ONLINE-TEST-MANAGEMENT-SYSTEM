@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router-dom";
 import { Shield, Award, CheckCircle, XCircle, Download, Home } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
@@ -15,7 +15,7 @@ export default function Results() {
     const userStr = localStorage.getItem("user");
     if (userStr) {
       const user = JSON.parse(userStr);
-      fetch(`http://localhost:5000/api/results/student/${user.id}`)
+      fetch(`/api/results/student/${user.id}`)
         .then(res => res.json())
         .then(data => {
             const result = Array.isArray(data) ? data.find((r: any) => r.exam_id === examId) : null;

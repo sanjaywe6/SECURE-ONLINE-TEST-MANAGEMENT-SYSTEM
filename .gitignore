@@ -62,6 +62,7 @@ package-lock.json
 yarn.lock
 .npm
 .yarn
+backend/dist/
 
 # Frontend Build
 dist/
@@ -109,3 +110,5 @@ ehthumbs.db
 # Misc
 .cache/
 .eslintcache
+.codex-logs/
+*.pid

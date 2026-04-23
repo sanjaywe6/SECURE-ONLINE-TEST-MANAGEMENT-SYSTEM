@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import { Shield, Search, Filter, Download, Mail, Ban, Plus } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -24,7 +24,7 @@ export default function AdminStudents() {
   const [newStudent, setNewStudent] = useState({ name: "", email: "", reg: "", password: "" });
 
   const loadStudents = () => {
-    fetch("http://localhost:5000/api/students")
+    fetch("/api/students")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
@@ -41,7 +41,7 @@ export default function AdminStudents() {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:5000/api/students", {
+      const res = await fetch("/api/students", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newStudent),

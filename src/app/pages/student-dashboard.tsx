@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router";
+import { useNavigate, useLocation } from "react-router-dom";
 import { SidebarNav } from "../components/sidebar-nav";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
@@ -29,7 +29,7 @@ export default function StudentDashboard() {
     const u = localStorage.getItem("user");
     if (u) setUser(JSON.parse(u));
 
-    fetch("http://localhost:5000/api/exams")
+    fetch("/api/exams")
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) setExams(data);
