@@ -45,6 +45,22 @@ export default function AdminDashboard() {
     fetchData();
   }, []);
 
+  const togglePublishStatus = async (examId: number, currentStatus: boolean) => {
+    try {
+      const res = await fetch(`/api/exams/${examId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ published: !currentStatus })
+      });
+      if (res.ok) {
+        const updatedExam = await res.json();
+        setRecentExams(prev => prev.map(exam => exam.id === examId ? updatedExam : exam));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   const stats = [
     {
       title: "Total Students",
@@ -166,16 +182,22 @@ export default function AdminDashboard() {
                   <div key={exam.id} className="p-4 bg-gray-50 rounded border">
                     <div className="flex items-start justify-between mb-2">
                       <h4 className="font-semibold text-gray-900">{exam.name}</h4>
-                      {exam.status === "scheduled" && (
-                        <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
-                          Scheduled
-                        </Badge>
-                      )}
-                      {exam.status === "completed" && (
-                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                          Completed
-                        </Badge>
-                      )}
+                      <div className="flex gap-2">
+                        {exam.published ? (
+                          <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                            Published
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">
+                            Unpublished
+                          </Badge>
+                        )}
+                        {exam.status === "completed" && (
+                          <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">
+                            Completed
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center justify-between mt-3 pt-3 border-t">
                       <div className="flex items-center gap-4 text-sm text-gray-600">
@@ -188,14 +210,24 @@ export default function AdminDashboard() {
                           <span>{exam.students_count} students</span>
                         </div>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/admin/exams/${exam.id}/questions`)}
-                        className="text-[#0B3D91] border-[#0B3D91] hover:bg-blue-50"
-                      >
-                        Manage Questions
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => togglePublishStatus(exam.id, exam.published)}
+                          className={exam.published ? "text-red-600 border-red-200 hover:bg-red-50" : "text-green-600 border-green-200 hover:bg-green-50"}
+                        >
+                          {exam.published ? "Unpublish" : "Publish"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/admin/exams/${exam.id}/questions`)}
+                          className="text-[#0B3D91] border-[#0B3D91] hover:bg-blue-50"
+                        >
+                          Manage Questions
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 ))}

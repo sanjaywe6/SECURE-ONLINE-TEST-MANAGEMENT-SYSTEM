@@ -13,8 +13,6 @@ import {
   FileText,
   PlusCircle,
   Trash2,
-  Calendar,
-  Clock,
   Save,
 } from "lucide-react";
 
@@ -37,8 +35,6 @@ export default function CreateExam() {
   const [examTitle, setExamTitle] = useState("");
   const [duration, setDuration] = useState("");
   const [totalMarks, setTotalMarks] = useState("");
-  const [examDate, setExamDate] = useState("");
-  const [examTime, setExamTime] = useState("");
   const [questions, setQuestions] = useState<Question[]>([]);
 
   // New question form state
@@ -185,8 +181,8 @@ export default function CreateExam() {
 
   const handleSaveExam = async () => {
     try {
-      if (!examTitle || !examDate || !examTime) {
-        alert("Please fill in required fields (Title, Date, Time)");
+      if (!examTitle) {
+        alert("Please fill in required fields (Title)");
         return;
       }
       
@@ -195,7 +191,6 @@ export default function CreateExam() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: examTitle,
-          date: `${examDate}T${examTime}:00`,
           duration: parseInt(duration) || 180,
           total_marks: parseInt(totalMarks) || 100,
         })
@@ -311,34 +306,6 @@ export default function CreateExam() {
                       value={totalMarks}
                       onChange={(e) => setTotalMarks(e.target.value)}
                     />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="date">Exam Date *</Label>
-                    <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <Input
-                        id="date"
-                        type="date"
-                        className="pl-10"
-                        value={examDate}
-                        onChange={(e) => setExamDate(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="time">Start Time *</Label>
-                    <div className="relative">
-                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                      <Input
-                        id="time"
-                        type="time"
-                        className="pl-10"
-                        value={examTime}
-                        onChange={(e) => setExamTime(e.target.value)}
-                      />
-                    </div>
                   </div>
                 </div>
 

@@ -17,5 +17,6 @@ urlpatterns = [
     path("users/<int:user_id>/password", views.user_password_view, name="api_user_password"),
     path("users/<int:user_id>", views.user_detail_view, name="api_user_detail"),
     path("questions/<int:question_id>", views.question_detail_view, name="api_question_detail"),
+    path("exams/<int:exam_id>", views.exam_detail_view, name="api_exam_detail"),
     path("exams/<int:exam_id>/upload_questions", views.upload_questions_view, name="api_upload_questions"),
 ]

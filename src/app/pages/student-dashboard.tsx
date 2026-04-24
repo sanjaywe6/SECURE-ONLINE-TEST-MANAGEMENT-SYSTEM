@@ -32,7 +32,9 @@ export default function StudentDashboard() {
     fetch("/api/exams")
       .then((res) => res.json())
       .then((data) => {
-        if (Array.isArray(data)) setExams(data);
+        if (Array.isArray(data)) {
+          setExams(data.filter((exam: any) => exam.published));
+        }
       })
       .catch((e) => console.error(e));
   }, []);

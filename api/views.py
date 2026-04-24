@@ -303,17 +303,10 @@ def exams_view(request):
 
     payload = _json_body(request)
     title = (payload.get("name") or "").strip()
-    raw_date = payload.get("date")
     duration = int(payload.get("duration") or 180)
 
-    if not title or not raw_date:
-        return _error("Exam name and date are required")
-
-    start_time = parse_datetime(raw_date)
-    if start_time is None:
-        return _error("Invalid exam date")
-    if timezone.is_naive(start_time):
-        start_time = timezone.make_aware(start_time, timezone.get_current_timezone())
+    if not title:
+        return _error("Exam name is required")
 
     college = _ensure_default_college()
     owner = _ensure_exam_owner(college)
@@ -322,11 +315,27 @@ def exams_view(request):
         created_by=owner,
         college=college,
         title=title,
-        start_time=start_time,
-        end_time=start_time + timedelta(minutes=duration),
         duration_minutes=duration,
-        published=True,
+        published=False,
     )
+    return JsonResponse(_serialize_exam(exam))
+
+@csrf_exempt
+@require_http_methods(["PATCH", "DELETE"])
+def exam_detail_view(request, exam_id):
+    exam = Exam.objects.filter(pk=exam_id).first()
+    if not exam:
+        return _error("Exam not found", status=404)
+
+    if request.method == "DELETE":
+        exam.delete()
+        return JsonResponse({"message": "Exam deleted"})
+
+    payload = _json_body(request)
+    if "published" in payload:
+        exam.published = bool(payload["published"])
+        exam.save(update_fields=["published"])
+
     return JsonResponse(_serialize_exam(exam))
 
 
