@@ -34,13 +34,15 @@ export default function ExamInterface() {
   const navigate = useNavigate();
   const { examId } = useParams();
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState(1);
+  const [currentQuestion, setCurrentQuestion] = useState<number | null>(null);
   const [showWarning, setShowWarning] = useState(false);
   const [warningMessage, setWarningMessage] = useState("");
   const [showSubmitDialog, setShowSubmitDialog] = useState(false);
   const [autoSaveStatus, setAutoSaveStatus] = useState<"saving" | "saved">("saved");
   const [student, setStudent] = useState<any>(null);
   const [examName, setExamName] = useState("Loading...");
+  const [durationMinutes, setDurationMinutes] = useState(180);
+  const [questions, setQuestions] = useState<Question[]>([]);
 
   useEffect(() => {
     const user = localStorage.getItem("user");
@@ -52,44 +54,27 @@ export default function ExamInterface() {
       .then(res => res.json())
       .then(data => {
          const found = data.find((e: any) => e.id.toString() === examId);
-         if (found) setExamName(found.name);
+         if (found) {
+           setExamName(found.name);
+           setDurationMinutes(found.duration || 180);
+         }
       })
       .catch(console.error);
+
+    if (examId) {
+      fetch(`/api/exams/${examId}/questions`)
+        .then(res => res.json())
+        .then(data => {
+           if (Array.isArray(data) && data.length > 0) {
+             setQuestions(data);
+             setCurrentQuestion(data[0].id);
+           }
+        })
+        .catch(console.error);
+    }
   }, [examId]);
 
-  // Mock questions data
-  const [questions, setQuestions] = useState<Question[]>([
-    {
-      id: 1,
-      type: "mcq",
-      text: "What is the time complexity of binary search algorithm in the worst case?",
-      options: ["O(n)", "O(log n)", "O(n log n)", "O(n²)"],
-      status: "not-visited",
-    },
-    {
-      id: 2,
-      type: "mcq",
-      text: "Which data structure uses LIFO (Last In First Out) principle?",
-      options: ["Queue", "Stack", "Tree", "Graph"],
-      status: "not-visited",
-    },
-    {
-      id: 3,
-      type: "numerical",
-      text: "Calculate the number of edges in a complete graph with 10 vertices. Enter the answer as a number.",
-      status: "not-visited",
-    },
-    ...Array.from({ length: 62 }, (_, i) => ({
-      id: i + 4,
-      type: "mcq" as const,
-      text: `Sample question ${i + 4} for Computer Science & Engineering examination`,
-      options: ["Option A", "Option B", "Option C", "Option D"],
-      status: "not-visited" as QuestionStatus,
-    })),
-  ]);
-
   const [selectedAnswer, setSelectedAnswer] = useState<string>("");
-
   useEffect(() => {
     // Request fullscreen on mount
     enterFullscreen();
@@ -144,7 +129,7 @@ export default function ExamInterface() {
     // Load saved answer if exists
     const current = questions.find((q) => q.id === currentQuestion);
     setSelectedAnswer(current?.answer || "");
-  }, [currentQuestion]);
+  }, [currentQuestion, questions]);
 
   const enterFullscreen = () => {
     const elem = document.documentElement;
@@ -179,8 +164,9 @@ export default function ExamInterface() {
       );
       autoSave();
     }
-    if (currentQuestion < questions.length) {
-      setCurrentQuestion(currentQuestion + 1);
+    const currentIndex = questions.findIndex(q => q.id === currentQuestion);
+    if (currentIndex < questions.length - 1) {
+      setCurrentQuestion(questions[currentIndex + 1].id);
     }
   };
 
@@ -191,8 +177,9 @@ export default function ExamInterface() {
       )
     );
     autoSave();
-    if (currentQuestion < questions.length) {
-      setCurrentQuestion(currentQuestion + 1);
+    const currentIndex = questions.findIndex(q => q.id === currentQuestion);
+    if (currentIndex < questions.length - 1) {
+      setCurrentQuestion(questions[currentIndex + 1].id);
     }
   };
 
@@ -206,8 +193,9 @@ export default function ExamInterface() {
   };
 
   const handlePrevious = () => {
-    if (currentQuestion > 1) {
-      setCurrentQuestion(currentQuestion - 1);
+    const currentIndex = questions.findIndex(q => q.id === currentQuestion);
+    if (currentIndex > 0) {
+      setCurrentQuestion(questions[currentIndex - 1].id);
     }
   };
 
@@ -246,7 +234,8 @@ export default function ExamInterface() {
     navigate(`/results/${examId}`);
   };
 
-  const currentQuestionData = questions.find((q) => q.id === currentQuestion);
+  const currentIndex = questions.findIndex(q => q.id === currentQuestion);
+  const currentQuestionData = questions[currentIndex];
 
   return (
     <div className="h-screen flex flex-col bg-white">
@@ -261,7 +250,7 @@ export default function ExamInterface() {
         </div>
 
         <div className="flex items-center gap-4">
-          <ExamTimer durationMinutes={180} onTimeUp={confirmSubmit} />
+          <ExamTimer durationMinutes={durationMinutes} onTimeUp={confirmSubmit} />
 
           <div className="flex items-center gap-3 text-sm">
             <div className="flex items-center gap-1.5">
@@ -303,7 +292,7 @@ export default function ExamInterface() {
           <div className="bg-white border-b px-6 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <Badge variant="outline" className="text-sm px-3 py-1 font-medium bg-white text-gray-900 border-gray-300">
-                Question {currentQuestion} of {questions.length}
+                Question {currentIndex + 1} of {questions.length}
               </Badge>
               {currentQuestionData?.type === "mcq" && (
                 <Badge className="bg-blue-50 text-blue-600 border-transparent hover:bg-blue-50 font-normal shadow-none">
@@ -384,7 +373,7 @@ export default function ExamInterface() {
                 onClick={handlePrevious}
                 variant="outline"
                 className="bg-gray-50"
-                disabled={currentQuestion === 1}
+                disabled={currentIndex === 0}
               >
                 Previous
               </Button>

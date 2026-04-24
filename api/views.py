@@ -520,3 +520,26 @@ def user_detail_view(request, user_id):
     user.is_active = False
     user.save(update_fields=["is_active"])
     return JsonResponse({"message": "Account deactivated"})
+
+
+@require_http_methods(["GET"])
+def exam_questions_view(request, exam_id):
+    exam = Exam.objects.filter(pk=exam_id).first()
+    if not exam:
+        return _error("Exam not found", status=404)
+
+    questions = exam.questions.all().order_by("order")
+    data = []
+    for q in questions:
+        options = q.options if isinstance(q.options, dict) else json.loads(q.options) if q.options else {}
+        options_list = list(options.values())
+        
+        data.append({
+            "id": q.id,
+            "type": "mcq" if len(options_list) > 0 else "numerical",
+            "text": q.question_text,
+            "options": options_list,
+            "status": "not-visited"
+        })
+
+    return JsonResponse(data, safe=False)

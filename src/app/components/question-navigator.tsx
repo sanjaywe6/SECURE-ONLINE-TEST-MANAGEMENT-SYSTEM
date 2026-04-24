@@ -49,7 +49,7 @@ export function QuestionNavigator({
 
       <div className="flex-1 overflow-y-auto p-4">
         <div className="grid grid-cols-5 gap-2">
-          {questions.map((question) => (
+          {questions.map((question, index) => (
             <button
               key={question.id}
               onClick={() => onQuestionSelect(question.id)}
@@ -59,7 +59,7 @@ export function QuestionNavigator({
                 currentQuestion === question.id && "ring-2 ring-[#0B3D91] ring-offset-2"
               )}
             >
-              {question.id}
+              {index + 1}
             </button>
           ))}
         </div>
