@@ -59,6 +59,19 @@ def _user_payload(user, app_role):
         "lastLogin": timezone.now().isoformat(),
     }
 
+def _get_authenticated_user(request):
+    auth_header = request.headers.get("Authorization")
+    if auth_header and auth_header.startswith("Bearer django-"):
+        try:
+            user_id = int(auth_header.split("-")[1])
+            return CustomUser.objects.filter(pk=user_id).first()
+        except (IndexError, ValueError):
+            pass
+    user_id = request.GET.get("user_id")
+    if user_id:
+        return CustomUser.objects.filter(pk=user_id).first()
+    return None
+
 
 def _ensure_default_college():
     college = College.objects.order_by("id").first()
@@ -71,12 +84,15 @@ def _ensure_default_college():
     )
 
 
-def _ensure_exam_owner(college):
+def _ensure_exam_owner(college, user=None):
+    if user and hasattr(user, "teacherprofile"):
+        return user.teacherprofile
+    
     teacher = college.teachers.select_related("user").order_by("id").first()
     if teacher:
         return teacher
 
-    user, _ = CustomUser.objects.get_or_create(
+    owner_user, _ = CustomUser.objects.get_or_create(
         email=f"exam.owner.{college.code.lower()}@local.test",
         defaults={
             "first_name": "Exam",
@@ -84,11 +100,11 @@ def _ensure_exam_owner(college):
             "role": CustomUser.Role.TEACHER,
         },
     )
-    if not user.has_usable_password():
-        user.set_password("ChangeMe123!")
-        user.save(update_fields=["password"])
+    if not owner_user.has_usable_password():
+        owner_user.set_password("ChangeMe123!")
+        owner_user.save(update_fields=["password"])
     teacher, _ = TeacherProfile.objects.get_or_create(
-        user=user,
+        user=owner_user,
         defaults={"employee_id": f"{college.code}-TEACHER"},
     )
     college.teachers.add(teacher)
@@ -230,12 +246,13 @@ def login_view(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def students_view(request):
+    user = _get_authenticated_user(request)
     if request.method == "GET":
-        students = (
-            StudentProfile.objects.select_related("user", "batch")
-            .annotate(exams_attempted=Count("attempts", distinct=True))
-            .order_by("-created_at")
-        )
+        students_qs = StudentProfile.objects.select_related("user", "batch").annotate(exams_attempted=Count("attempts", distinct=True)).order_by("-created_at")
+        
+        # In a real app, you might filter students by college here
+        # For now, teachers see all students in their college
+        
         data = [
             {
                 "id": student.user_id,
@@ -246,7 +263,7 @@ def students_view(request):
                 "lastActive": student.user.last_login.isoformat() if student.user.last_login else None,
                 "status": "active" if student.user.is_active else "inactive",
             }
-            for student in students
+            for student in students_qs
         ]
         return JsonResponse(data, safe=False)
 
@@ -293,12 +310,14 @@ def students_view(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def exams_view(request):
+    user = _get_authenticated_user(request)
+    
     if request.method == "GET":
-        exams = (
-            Exam.objects.prefetch_related("questions")
-            .prefetch_related("attempts")
-            .order_by("-created_at")
-        )
+        exams = Exam.objects.prefetch_related("questions", "attempts").order_by("-created_at")
+        
+        if user and user.role == CustomUser.Role.TEACHER:
+            exams = exams.filter(created_by__user=user)
+            
         return JsonResponse([_serialize_exam(exam) for exam in exams], safe=False)
 
     payload = _json_body(request)
@@ -309,7 +328,7 @@ def exams_view(request):
         return _error("Exam name is required")
 
     college = _ensure_default_college()
-    owner = _ensure_exam_owner(college)
+    owner = _ensure_exam_owner(college, user=user)
 
     exam = Exam.objects.create(
         created_by=owner,
@@ -341,13 +360,18 @@ def exam_detail_view(request, exam_id):
 
 @require_http_methods(["GET"])
 def stats_view(request):
+    user = _get_authenticated_user(request)
     exams = Exam.objects.all()
+    
+    if user and user.role == CustomUser.Role.TEACHER:
+        exams = exams.filter(created_by__user=user)
+        
     now = timezone.now()
     data = {
         "totalStudents": StudentProfile.objects.count(),
-        "activeExams": exams.filter(published=True, end_time__gte=now).count(),
+        "activeExams": exams.filter(published=True, end_time__gte=now).count() if hasattr(Exam, 'end_time') else exams.filter(published=True).count(),
         "completedExams": exams.filter(result_published=True).count(),
-        "scheduledExams": exams.filter(published=True, start_time__gte=now).count(),
+        "scheduledExams": exams.filter(published=False).count(),
     }
     return JsonResponse(data)
 

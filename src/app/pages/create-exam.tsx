@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { SidebarNav } from "../components/sidebar-nav";
 import { Card } from "../components/ui/card";
@@ -36,6 +36,12 @@ export default function CreateExam() {
   const [duration, setDuration] = useState("");
   const [totalMarks, setTotalMarks] = useState("");
   const [questions, setQuestions] = useState<Question[]>([]);
+
+  useEffect(() => {
+    if (!localStorage.getItem("user")) {
+      navigate("/admin");
+    }
+  }, [navigate]);
 
   // New question form state
   const [questionType, setQuestionType] = useState<"mcq" | "numerical">("mcq");
@@ -186,9 +192,15 @@ export default function CreateExam() {
         return;
       }
       
+      const token = localStorage.getItem("token");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
       const res = await fetch("/api/exams", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           name: examTitle,
           duration: parseInt(duration) || 180,
@@ -219,7 +231,7 @@ export default function CreateExam() {
 
           await fetch(`/api/exams/${created.id}/questions`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({
               type: q.type,
               text: q.text,

@@ -50,22 +50,32 @@ export default function ManageQuestions() {
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+      fetchData();
+    } else {
+      navigate("/admin");
+    }
+  }, [examId, navigate]);
 
-    fetchData();
-  }, [examId]);
+  const getAuthHeaders = (isFormData = false) => {
+    const token = localStorage.getItem("token");
+    const headers: any = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (!isFormData) headers["Content-Type"] = "application/json";
+    return headers;
+  };
 
   const fetchData = async () => {
     try {
       setLoading(true);
       // Fetch exam details to get the name
-      const examsRes = await fetch("/api/exams");
+      const examsRes = await fetch("/api/exams", { headers: getAuthHeaders() });
       const exams = await examsRes.json();
       const exam = exams.find((e: any) => e.id.toString() === examId);
       if (exam) setExamName(exam.name);
 
-      // Fetch questions
-      const qRes = await fetch(`/api/exams/${examId}/questions`);
+      const qRes = await fetch(`/api/exams/${examId}/questions`, { headers: getAuthHeaders() });
       const qData = await qRes.json();
       setQuestions(qData);
     } catch (err) {
@@ -114,13 +124,13 @@ export default function ManageQuestions() {
       if (editingId) {
         res = await fetch(`/api/questions/${editingId}`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
       } else {
         res = await fetch(`/api/exams/${examId}/questions`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
       }
@@ -140,7 +150,10 @@ export default function ManageQuestions() {
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this question?")) return;
     try {
-      const res = await fetch(`/api/questions/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/questions/${id}`, { 
+        method: "DELETE",
+        headers: getAuthHeaders() 
+      });
       if (res.ok) fetchData();
     } catch (err) {
       alert("Network error");
@@ -163,6 +176,7 @@ export default function ManageQuestions() {
     try {
       const res = await fetch(`/api/exams/${examId}/upload_questions`, {
         method: "POST",
+        headers: getAuthHeaders(true),
         body: formData,
       });
       

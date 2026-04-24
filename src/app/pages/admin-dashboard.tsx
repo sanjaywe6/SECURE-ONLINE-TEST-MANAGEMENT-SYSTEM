@@ -28,14 +28,20 @@ export default function AdminDashboard() {
     const storedUser = localStorage.getItem("user");
     if (storedUser) {
       setUser(JSON.parse(storedUser));
+    } else {
+      navigate("/admin");
+      return;
     }
 
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { "Authorization": `Bearer ${token}` } : {};
+        
         const [statsRes, examsRes, studentsRes] = await Promise.all([
-          fetch("/api/stats"),
-          fetch("/api/exams"),
-          fetch("/api/students")
+          fetch("/api/stats", { headers }),
+          fetch("/api/exams", { headers }),
+          fetch("/api/students", { headers })
         ]);
         if(statsRes.ok) setStatsData(await statsRes.json());
         if(examsRes.ok) setRecentExams(await examsRes.json());
@@ -47,9 +53,13 @@ export default function AdminDashboard() {
 
   const togglePublishStatus = async (examId: number, currentStatus: boolean) => {
     try {
+      const token = localStorage.getItem("token");
+      const headers: HeadersInit = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const res = await fetch(`/api/exams/${examId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ published: !currentStatus })
       });
       if (res.ok) {
