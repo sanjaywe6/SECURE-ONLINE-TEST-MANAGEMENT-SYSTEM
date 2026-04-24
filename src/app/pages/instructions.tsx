@@ -11,6 +11,9 @@ export default function Instructions() {
   const [agreed, setAgreed] = useState(false);
   const [examName, setExamName] = useState("Loading...");
   const [student, setStudent] = useState<any>(null);
+  const [questionCount, setQuestionCount] = useState(0);
+  const [totalMarks, setTotalMarks] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   useEffect(() => {
     const user = localStorage.getItem("user");
@@ -20,9 +23,24 @@ export default function Instructions() {
       .then(res => res.json())
       .then(data => {
          const found = data.find((e: any) => e.id.toString() === examId);
-         if (found) setExamName(found.name);
+         if (found) {
+           setExamName(found.name);
+           setTotalMarks(found.total_marks || 0);
+           setDuration(found.duration || 180);
+         }
       })
       .catch(console.error);
+
+    if (examId) {
+      fetch(`/api/exams/${examId}/questions`)
+        .then(res => res.json())
+        .then(data => {
+           if (Array.isArray(data)) {
+             setQuestionCount(data.length);
+           }
+        })
+        .catch(console.error);
+    }
   }, [examId]);
 
   const handleStartExam = () => {
@@ -65,11 +83,11 @@ export default function Instructions() {
             </h3>
             <div className="space-y-3 text-gray-700">
               <p className="leading-relaxed">
-                1. The examination comprises of <strong>65 questions</strong> carrying a total of{" "}
-                <strong>100 marks</strong>.
+                1. The examination comprises of <strong>{questionCount || "..."} questions</strong> carrying a total of{" "}
+                <strong>{totalMarks || "..."} marks</strong>.
               </p>
               <p className="leading-relaxed">
-                2. The duration of the examination is <strong>180 minutes (3 hours)</strong>.
+                2. The duration of the examination is <strong>{duration || "..."} minutes</strong>.
               </p>
               <p className="leading-relaxed">
                 3. The examination consists of Multiple Choice Questions (MCQ) and Numerical Answer
