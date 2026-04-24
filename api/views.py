@@ -137,6 +137,30 @@ def _ensure_student_profile(user):
     return student
 
 
+def _ensure_teacher_profile(user):
+    if hasattr(user, "teacherprofile"):
+        teacher = user.teacherprofile
+    else:
+        teacher = TeacherProfile.objects.create(
+            user=user,
+            employee_id=f"TCH-{user.id:04d}",
+        )
+
+    college = teacher.colleges.order_by("id").first() or _ensure_default_college()
+    teacher.colleges.add(college)
+    return teacher
+
+
+def _ensure_college_admin_profile(user):
+    from colleges.models import CollegeAdmin
+
+    if hasattr(user, "college_admin_profile"):
+        return user.college_admin_profile
+
+    college = _ensure_default_college()
+    return CollegeAdmin.objects.create(user=user, college=college)
+
+
 @require_http_methods(["GET"])
 def captcha_view(request):
     text = "".join(random.choices("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", k=5))
@@ -187,6 +211,10 @@ def login_view(request):
     auth_user.save(update_fields=["last_login"])
     if auth_user.role == CustomUser.Role.STUDENT:
         _ensure_student_profile(auth_user)
+    elif auth_user.role == CustomUser.Role.TEACHER:
+        _ensure_teacher_profile(auth_user)
+    elif auth_user.role == CustomUser.Role.COLLEGE_ADMIN:
+        _ensure_college_admin_profile(auth_user)
 
     app_role = "student" if auth_user.role == CustomUser.Role.STUDENT else "admin"
     return JsonResponse(

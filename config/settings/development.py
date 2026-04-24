@@ -5,6 +5,9 @@ from .base import *
 
 DEBUG = True
 
+# Add testserver for Django test client
+ALLOWED_HOSTS = ALLOWED_HOSTS + ["testserver"]
+
 # CSRF settings for development
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8000",
