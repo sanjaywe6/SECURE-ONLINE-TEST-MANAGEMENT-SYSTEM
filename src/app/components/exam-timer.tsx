@@ -31,7 +31,7 @@ export function ExamTimer({ durationMinutes, onTimeUp }: ExamTimerProps) {
   return (
     <div
       className={`flex items-center gap-2 px-4 py-2 rounded border ${
-        isLowTime ? "bg-red-50 border-red-300 text-red-700" : "bg-white border-gray-300"
+        isLowTime ? "bg-red-50 border-red-300 text-red-700" : "bg-white border-gray-300 text-gray-900"
       }`}
     >
       <Clock className="w-5 h-5" />

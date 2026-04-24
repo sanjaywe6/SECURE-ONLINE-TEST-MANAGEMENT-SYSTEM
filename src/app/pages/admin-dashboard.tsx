@@ -21,8 +21,15 @@ export default function AdminDashboard() {
   const [statsData, setStatsData] = useState({ totalStudents: 0, activeExams: 0, completedExams: 0, scheduledExams: 0 });
   const [recentExams, setRecentExams] = useState<any[]>([]);
   const [recentStudents, setRecentStudents] = useState<any[]>([]);
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
+    // Load user from localStorage
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+
     const fetchData = async () => {
       try {
         const [statsRes, examsRes, studentsRes] = await Promise.all([
@@ -67,14 +74,18 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex min-h-screen bg-[#F5F7FA]">
-      <SidebarNav userType="admin" onLogout={() => navigate("/admin")} />
+      <SidebarNav userType="admin" onLogout={() => navigate("/admin")} user={user} />
 
       <div className="flex-1 ml-64">
         <header className="bg-white border-b py-4 px-8">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-2xl font-semibold text-gray-900">Admin Dashboard</h1>
-              <p className="text-gray-600 mt-1">Welcome, Dr. Sharma (Administrator)</p>
+              <h1 className="text-2xl font-semibold text-gray-900">
+                {user?.role === "TEACHER" ? "Teacher Dashboard" : user?.role === "COLLEGE_ADMIN" ? "College Admin Dashboard" : "Admin Dashboard"}
+              </h1>
+              <p className="text-gray-600 mt-1">
+                Welcome, {user?.first_name && user?.last_name ? `${user.first_name} ${user.last_name}` : user?.email || "User"} ({user?.role === "TEACHER" ? "Teacher" : user?.role === "COLLEGE_ADMIN" ? "College Administrator" : "Administrator"})
+              </p>
             </div>
             <Button
               onClick={() => navigate("/admin/create-exam")}

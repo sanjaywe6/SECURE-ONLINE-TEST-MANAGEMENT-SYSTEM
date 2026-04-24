@@ -23,9 +23,10 @@ interface NavItem {
 interface SidebarNavProps {
   userType: "student" | "admin";
   onLogout?: () => void;
+  user?: any;
 }
 
-export function SidebarNav({ userType, onLogout }: SidebarNavProps) {
+export function SidebarNav({ userType, onLogout, user }: SidebarNavProps) {
   const location = useLocation();
 
   const studentNavItems: NavItem[] = [
@@ -121,6 +122,16 @@ export function SidebarNav({ userType, onLogout }: SidebarNavProps) {
       </nav>
 
       <div className="p-4 border-t border-white/10">
+        {user && (
+          <div className="mb-4 pb-4 border-b border-white/10">
+            <p className="text-sm text-white/80 truncate">
+              {user.first_name && user.last_name ? `${user.first_name} ${user.last_name}` : user.email || "User"}
+            </p>
+            <p className="text-xs text-white/60">
+              {user.role === "TEACHER" ? "Teacher" : user.role === "COLLEGE_ADMIN" ? "College Admin" : user.role || "User"}
+            </p>
+          </div>
+        )}
         <button
           onClick={onLogout}
           className="flex items-center gap-3 px-4 py-3 rounded w-full text-white/80 hover:bg-white/5 hover:text-white transition-colors"
