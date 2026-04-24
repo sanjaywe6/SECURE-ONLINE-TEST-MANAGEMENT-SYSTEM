@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import random
 from datetime import timedelta
@@ -14,7 +16,7 @@ from django.views.decorators.http import require_http_methods
 
 from accounts.models import CustomUser
 from colleges.models import College
-from exams.models import Exam
+from exams.models import Exam, Question
 from results.models import StudentAttempt
 from students.models import StudentProfile
 from teachers.models import TeacherProfile
@@ -522,24 +524,158 @@ def user_detail_view(request, user_id):
     return JsonResponse({"message": "Account deactivated"})
 
 
-@require_http_methods(["GET"])
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
 def exam_questions_view(request, exam_id):
     exam = Exam.objects.filter(pk=exam_id).first()
     if not exam:
         return _error("Exam not found", status=404)
 
-    questions = exam.questions.all().order_by("order")
-    data = []
-    for q in questions:
-        options = q.options if isinstance(q.options, dict) else json.loads(q.options) if q.options else {}
-        options_list = list(options.values())
-        
-        data.append({
-            "id": q.id,
-            "type": "mcq" if len(options_list) > 0 else "numerical",
-            "text": q.question_text,
-            "options": options_list,
-            "status": "not-visited"
-        })
+    if request.method == "GET":
+        questions = exam.questions.all().order_by("order")
+        data = []
+        for q in questions:
+            options = q.options if isinstance(q.options, dict) else json.loads(q.options) if q.options else {}
+            # Ensure we return a structured options dict or list as expected by frontend
+            data.append({
+                "id": q.id,
+                "type": "mcq" if options else "numerical",
+                "text": q.question_text,
+                "options": options,
+                "correct_answer": q.correct_answer,
+                "marks": float(q.marks),
+            })
+        return JsonResponse(data, safe=False)
 
-    return JsonResponse(data, safe=False)
+    payload = _json_body(request)
+    q_text = payload.get("text")
+    q_type = payload.get("type")
+    q_marks = payload.get("marks", 1)
+    q_options = payload.get("options", {})
+    q_correct = payload.get("correct_answer")
+
+    if not q_text:
+        return _error("Question text is required")
+
+    # Determine order
+    last_q = exam.questions.order_by("-order").first()
+    order = (last_q.order + 1) if last_q else 1
+
+    question = Question.objects.create(
+        exam=exam,
+        question_text=q_text,
+        order=order,
+        marks=Decimal(str(q_marks)),
+        options=q_options,
+        correct_answer=str(q_correct) if q_correct is not None else "",
+    )
+
+    return JsonResponse({
+        "id": question.id,
+        "text": question.question_text,
+        "order": question.order,
+        "marks": float(question.marks),
+    })
+
+
+@csrf_exempt
+@require_http_methods(["PUT", "DELETE"])
+def question_detail_view(request, question_id):
+    question = Question.objects.filter(pk=question_id).first()
+    if not question:
+        return _error("Question not found", status=404)
+
+    if request.method == "DELETE":
+        question.delete()
+        return JsonResponse({"message": "Question deleted"})
+
+    payload = _json_body(request)
+    question.question_text = payload.get("text", question.question_text)
+    question.marks = Decimal(str(payload.get("marks", question.marks)))
+    question.options = payload.get("options", question.options)
+    question.correct_answer = str(payload.get("correct_answer", question.correct_answer))
+    
+    if "order" in payload:
+        question.order = int(payload["order"])
+        
+    question.save()
+    return JsonResponse({"message": "Question updated"})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def upload_questions_view(request, exam_id):
+    exam = Exam.objects.filter(pk=exam_id).first()
+    if not exam:
+        return _error("Exam not found", status=404)
+
+    if 'file' not in request.FILES:
+        return _error("No file provided")
+
+    file = request.FILES['file']
+    if not file.name.endswith('.csv'):
+        return _error("File is not CSV type")
+
+    try:
+        decoded_file = file.read().decode('utf-8')
+        io_string = io.StringIO(decoded_file)
+        # Skip header if present (assuming first row might be header)
+        # We'll use a simple heuristic: if the first column is "MCQ" or "Numerical", it's data.
+        reader = csv.reader(io_string, delimiter=',')
+        
+        questions_to_create = []
+        last_q = exam.questions.order_by("-order").first()
+        current_order = (last_q.order + 1) if last_q else 1
+
+        for row in reader:
+            if not row or len(row) < 2:
+                continue
+            
+            q_type_str = str(row[0]).strip().lower()
+            if q_type_str not in ['mcq', 'numerical']:
+                continue # Skip header or invalid row
+                
+            q_text = row[1].strip()
+            
+            options = {}
+            correct_answer = ""
+            marks = Decimal("1.0")
+            
+            if q_type_str == 'mcq' and len(row) >= 7:
+                options = {
+                    "A": row[2].strip(),
+                    "B": row[3].strip(),
+                    "C": row[4].strip(),
+                    "D": row[5].strip(),
+                }
+                correct_answer = row[6].strip()
+                if len(row) >= 8 and row[7].strip():
+                    try:
+                        marks = Decimal(row[7].strip())
+                    except:
+                        pass
+            elif q_type_str == 'numerical' and len(row) >= 3:
+                correct_answer = row[2].strip()
+                if len(row) >= 4 and row[3].strip():
+                    try:
+                        marks = Decimal(row[3].strip())
+                    except:
+                        pass
+
+            questions_to_create.append(Question(
+                exam=exam,
+                question_text=q_text,
+                order=current_order,
+                options=options,
+                correct_answer=correct_answer,
+                marks=marks
+            ))
+            current_order += 1
+
+        if questions_to_create:
+            with transaction.atomic():
+                Question.objects.bulk_create(questions_to_create)
+            
+        return JsonResponse({"message": f"Successfully imported {len(questions_to_create)} questions."})
+    except Exception as e:
+        return _error(f"Error processing file: {str(e)}")

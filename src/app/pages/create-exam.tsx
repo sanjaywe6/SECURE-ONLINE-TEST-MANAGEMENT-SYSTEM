@@ -57,12 +57,12 @@ export default function CreateExam() {
     if (!questionText || !questionMarks) return;
 
     const newQuestion: Question = {
-      id: questions.length + 1,
+      id: Date.now(), // Generate unique temp ID
       type: questionType,
       text: questionText,
       marks: parseInt(questionMarks),
       ...(questionType === "mcq"
-        ? { options: mcqOptions }
+        ? { options: [...mcqOptions] }
         : { correctAnswer: numericalAnswer }),
     };
 
@@ -98,6 +98,91 @@ export default function CreateExam() {
     setMcqOptions(updated);
   };
 
+  const parseCSVLine = (text: string) => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+        if (inQuotes) {
+            if (text[i] === '"') {
+                if (text[i + 1] === '"') { current += '"'; i++; } // Escaped quote
+                else inQuotes = false; // End of quote
+            } else { current += text[i]; }
+        } else {
+            if (text[i] === '"') { inQuotes = true; }
+            else if (text[i] === ',') { result.push(current); current = ''; }
+            else { current += text[i]; }
+        }
+    }
+    result.push(current);
+    return result;
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.csv')) {
+      alert("Please upload a CSV file");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const text = evt.target?.result as string;
+      const lines = text.split('\n');
+      const parsedQuestions: Question[] = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const row = parseCSVLine(line);
+        if (row.length < 2) continue;
+
+        const type = row[0].trim().toLowerCase();
+        if (type !== 'mcq' && type !== 'numerical') continue;
+
+        const qText = row[1].trim();
+        let marks = 1;
+        let correctAnswer = "";
+        let options: MCQOption[] | undefined = undefined;
+
+        if (type === 'mcq' && row.length >= 7) {
+          correctAnswer = row[6].trim();
+          options = [
+            { text: row[2].trim(), isCorrect: correctAnswer === 'A' },
+            { text: row[3].trim(), isCorrect: correctAnswer === 'B' },
+            { text: row[4].trim(), isCorrect: correctAnswer === 'C' },
+            { text: row[5].trim(), isCorrect: correctAnswer === 'D' },
+          ];
+          if (row.length >= 8 && row[7].trim()) marks = parseFloat(row[7].trim()) || 1;
+        } else if (type === 'numerical' && row.length >= 3) {
+          correctAnswer = row[2].trim();
+          if (row.length >= 4 && row[3].trim()) marks = parseFloat(row[3].trim()) || 1;
+        }
+
+        parsedQuestions.push({
+          id: Date.now() + i, // Temp unique ID
+          type: type as 'mcq' | 'numerical',
+          text: qText,
+          marks: marks,
+          options,
+          correctAnswer
+        });
+      }
+
+      if (parsedQuestions.length > 0) {
+        setQuestions([...questions, ...parsedQuestions]);
+        alert(`Successfully parsed and added ${parsedQuestions.length} questions from CSV!`);
+      } else {
+        alert("No valid questions found in CSV.");
+      }
+    };
+    reader.readAsText(file);
+    // Reset file input
+    e.target.value = '';
+  };
+
   const handleSaveExam = async () => {
     try {
       if (!examTitle || !examDate || !examTime) {
@@ -111,13 +196,47 @@ export default function CreateExam() {
         body: JSON.stringify({
           name: examTitle,
           date: `${examDate}T${examTime}:00`,
+          duration: parseInt(duration) || 180,
           total_marks: parseInt(totalMarks) || 100,
         })
       });
       
       if (res.ok) {
-        alert("Exam created successfully!");
-        navigate("/admin/dashboard");
+        const created = await res.json();
+        
+        // Save all attached questions to the backend sequentially
+        for (const q of questions) {
+          let backendOptions = {};
+          let backendCorrect = q.correctAnswer || "";
+          
+          if (q.type === 'mcq' && q.options) {
+             backendOptions = {
+                "A": q.options[0]?.text || "",
+                "B": q.options[1]?.text || "",
+                "C": q.options[2]?.text || "",
+                "D": q.options[3]?.text || "",
+             };
+             const correctIndex = q.options.findIndex(opt => opt.isCorrect);
+             if (correctIndex >= 0) {
+                 backendCorrect = String.fromCharCode(65 + correctIndex);
+             }
+          }
+
+          await fetch(`/api/exams/${created.id}/questions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: q.type,
+              text: q.text,
+              marks: q.marks,
+              options: backendOptions,
+              correct_answer: backendCorrect
+            })
+          });
+        }
+
+        // Navigate to the question manager for this exam
+        navigate(`/admin/exams/${created.id}/questions`);
       } else {
         const data = await res.json();
         alert("Error creating exam: " + data.error);
@@ -137,14 +256,14 @@ export default function CreateExam() {
           <div className="flex justify-between items-center">
             <div>
               <h1 className="text-2xl font-semibold text-gray-900">Create New Examination</h1>
-              <p className="text-gray-600 mt-1">Set up and configure examination parameters</p>
+              <p className="text-gray-600 mt-1">Set up examination details and begin adding questions</p>
             </div>
             <Button
               onClick={handleSaveExam}
               className="bg-[#2E7D32] hover:bg-[#2E7D32]/90"
             >
               <Save className="w-4 h-4 mr-2" />
-              Save & Publish Exam
+              Save Exam & {questions.length} Questions
             </Button>
           </div>
         </header>
@@ -242,24 +361,24 @@ export default function CreateExam() {
                 </h3>
 
                 <div className="space-y-6">
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center hover:border-[#0B3D91] transition-colors cursor-pointer">
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center hover:border-[#0B3D91] transition-colors cursor-pointer relative">
                     <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                     <p className="text-gray-900 font-medium mb-2">
-                      Upload CSV or Excel File
+                      Upload CSV File
                     </p>
                     <p className="text-sm text-gray-600 mb-4">
-                      Click to browse or drag and drop your file here
+                      Click to browse or drag and drop your CSV file here to add questions to this exam.
                     </p>
-                    <Button variant="outline">Choose File</Button>
-                  </div>
-
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-12 text-center hover:border-[#0B3D91] transition-colors cursor-pointer">
-                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-900 font-medium mb-2">Upload PDF Question Paper</p>
-                    <p className="text-sm text-gray-600 mb-4">
-                      Supported format: PDF (will be converted to images)
-                    </p>
-                    <Button variant="outline">Choose PDF</Button>
+                    <Label htmlFor="csv-upload" className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">
+                      Choose CSV File
+                      <input 
+                        id="csv-upload" 
+                        type="file" 
+                        accept=".csv" 
+                        className="hidden" 
+                        onChange={handleFileUpload}
+                      />
+                    </Label>
                   </div>
 
                   <div className="bg-blue-50 border border-blue-200 rounded p-4">
@@ -268,13 +387,16 @@ export default function CreateExam() {
                       <li>Column 1: Question Type (MCQ/Numerical)</li>
                       <li>Column 2: Question Text</li>
                       <li>Column 3-6: Options (for MCQ)</li>
-                      <li>Column 7: Correct Answer</li>
+                      <li>Column 7: Correct Answer (A, B, C, D, or value)</li>
                       <li>Column 8: Marks</li>
                     </ul>
-                    <Button variant="link" className="mt-2 p-0 h-auto text-[#0B3D91]">
-                      Download Sample CSV Template
-                    </Button>
                   </div>
+
+                  {questions.length > 0 && (
+                     <div className="mt-8 bg-green-50 text-green-800 p-4 rounded border border-green-200">
+                        <strong>{questions.length} questions</strong> are currently queued to be saved with this exam. Check the "Add Questions" tab to view them.
+                     </div>
+                  )}
                 </div>
               </Card>
             </TabsContent>
@@ -385,12 +507,12 @@ export default function CreateExam() {
                     </div>
                   ) : (
                     <div className="space-y-3 max-h-[600px] overflow-y-auto">
-                      {questions.map((question) => (
+                      {questions.map((question, i) => (
                         <div key={question.id} className="p-4 bg-gray-50 rounded border">
                           <div className="flex items-start justify-between mb-2">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2">
-                                <span className="font-semibold text-gray-900">Q{question.id}</span>
+                                <span className="font-semibold text-gray-900">Q{i + 1}</span>
                                 <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">
                                   {question.type.toUpperCase()}
                                 </span>

@@ -12,6 +12,7 @@ import NotFound from "./pages/not-found";
 import AdminStudents from "./pages/admin-students";
 import AdminResults from "./pages/admin-results";
 import AdminAnalytics from "./pages/admin-analytics";
+import ManageQuestions from "./pages/manage-questions";
 
 export const router = createBrowserRouter([
   {
@@ -53,6 +54,10 @@ export const router = createBrowserRouter([
   {
     path: "/admin/analytics",
     Component: AdminAnalytics,
+  },
+  {
+    path: "/admin/exams/:examId/questions",
+    Component: ManageQuestions,
   },
   {
     path: "/results/:examId",

@@ -25,7 +25,7 @@ interface Question {
   id: number;
   type: "mcq" | "numerical";
   text: string;
-  options?: string[];
+  options?: string[];  // always a string[] after normalization
   answer?: string;
   status: QuestionStatus;
 }
@@ -66,8 +66,16 @@ export default function ExamInterface() {
         .then(res => res.json())
         .then(data => {
            if (Array.isArray(data) && data.length > 0) {
-             setQuestions(data);
-             setCurrentQuestion(data[0].id);
+             // Normalize options: API returns dict {"A": "...", "B": "..."}, convert to string[]
+             const normalized = data.map((q: any) => ({
+               ...q,
+               options: q.options && typeof q.options === "object" && !Array.isArray(q.options)
+                 ? Object.values(q.options) as string[]
+                 : Array.isArray(q.options) ? q.options : [],
+               status: "not-visited" as QuestionStatus,
+             }));
+             setQuestions(normalized);
+             setCurrentQuestion(normalized[0].id);
            }
         })
         .catch(console.error);
