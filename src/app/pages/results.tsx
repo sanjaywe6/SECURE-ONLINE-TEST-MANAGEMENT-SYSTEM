@@ -252,7 +252,7 @@ export default function Results() {
             within 7 days.
           </p>
           <p className="text-sm text-gray-600 mt-1">
-            Support Email: support@gate.ac.in | Helpline: 1800-XXX-XXXX
+            Support Email: support@example.com | Helpline: 1800-XXX-XXXX
           </p>
         </div>
       </main>

@@ -377,7 +377,7 @@ export default function Profile() {
               authority.
             </p>
             <p className="text-sm text-gray-600 mt-2">
-              Contact: support@gate.ac.in | Helpline: 1800-XXX-XXXX
+              Contact: support@example.com | Helpline: 1800-XXX-XXXX
             </p>
           </div>
           </>

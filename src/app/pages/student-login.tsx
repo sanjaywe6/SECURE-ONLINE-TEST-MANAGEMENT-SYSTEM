@@ -171,8 +171,7 @@ export default function StudentLogin() {
       {/* Footer */}
       <footer className="bg-white border-t py-4 px-6">
         <div className="max-w-7xl mx-auto text-center text-sm text-gray-600">
-          <p>© 2026 National Testing Agency. All rights reserved.</p>
-          <p className="mt-1">For technical support, call: 1800-XXX-XXXX</p>
+          <p>© 2026 All rights reserved. Developed and Maintained by <a href="https://github.com/sanjaywe6">Sanjay Gupta</a></p>
         </div>
       </footer>
     </div>
