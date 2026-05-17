@@ -125,19 +125,18 @@ export default function ExamInterface() {
   }, []);
 
   useEffect(() => {
-    // Update current question status to not-answered if visited
-    setQuestions((prev) =>
-      prev.map((q) =>
+    // Update current question status to not-answered if visited and load saved answer
+    setQuestions((prev) => {
+      const current = prev.find((q) => q.id === currentQuestion);
+      setSelectedAnswer(current?.answer || "");
+      
+      return prev.map((q) =>
         q.id === currentQuestion && q.status === "not-visited"
           ? { ...q, status: "not-answered" }
           : q
-      )
-    );
-
-    // Load saved answer if exists
-    const current = questions.find((q) => q.id === currentQuestion);
-    setSelectedAnswer(current?.answer || "");
-  }, [currentQuestion, questions]);
+      );
+    });
+  }, [currentQuestion]);
 
   const enterFullscreen = () => {
     const elem = document.documentElement;
